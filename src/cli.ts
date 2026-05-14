@@ -1,6 +1,6 @@
 import { Command } from 'commander'
-import { join } from 'path'
-import { run } from './index'
+import { join } from 'node:path'
+import { run } from './index.js'
 
 const program = new Command()
 

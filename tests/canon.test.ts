@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getBook, getAllBooks, BOOKS } from '../src/canon'
+import { getBook, getAllBooks, BOOKS } from '../src/canon.js'
 
 describe('canon', () => {
   it('has 66 books', () => {

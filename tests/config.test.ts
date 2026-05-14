@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { writeFileSync, unlinkSync } from 'fs'
-import { loadConfig, type Config } from '../src/config'
+import { describe, it, expect, afterEach } from 'vitest'
+import { writeFileSync, unlinkSync } from 'node:fs'
+import { loadConfig } from '../src/config.js'
 
 const TMP = '/tmp/bg2md-test-config.json'
 
