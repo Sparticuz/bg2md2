@@ -152,9 +152,11 @@ export function parseChapter(
     }
   })
 
-  // Walk paragraphs and extract verses, preserving paragraph grouping
+  // Walk paragraphs and table rows, extracting verses in document order.
+  // BibleGateway renders some content (e.g. genealogy lists in Ezra 2) as <table><tr> rows
+  // rather than <p> elements; both use the same verse span structure inside.
   let paragraphIndex = 0
-  passageText.find('p').each((_, p) => {
+  passageText.find('p, tr').each((_, p) => {
     const $p = $(p)
     let foundVerseInParagraph = false
 

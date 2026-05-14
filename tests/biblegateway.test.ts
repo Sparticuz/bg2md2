@@ -169,3 +169,35 @@ describe.skip('BibleGatewaySource (live, skip in CI)', () => {
     expect(chapter.footnotes).toBeDefined()
   }, 15000)
 })
+
+describe('parseChapter table support', () => {
+  it('parses verses inside <table><tr> rows (e.g. Ezra 2 genealogy lists)', () => {
+    const html = `
+      <div class="passage-text">
+        <p>
+          <span id="en-CSB-1" class="text Ezra-2-1">
+            <sup class="versenum">1 </sup>These are the returning exiles.
+          </span>
+        </p>
+        <table>
+          <tr>
+            <td><span id="en-CSB-2" class="text Ezra-2-3"><sup class="versenum">3 </sup>Parosh's descendants</span></td>
+            <td><span class="text Ezra-2-3">2,172</span></td>
+          </tr>
+          <tr>
+            <td><span id="en-CSB-3" class="text Ezra-2-4"><sup class="versenum">4 </sup>Shephatiah's descendants</span></td>
+            <td><span class="text Ezra-2-4">372</span></td>
+          </tr>
+        </table>
+      </div>
+    `
+    const chapter = parseChapter(html, 'Ezra', 2, 'CSB')
+    expect(chapter.verses).toHaveLength(3)
+    const v1 = chapter.verses.find(v => v.number === 1)
+    const v3 = chapter.verses.find(v => v.number === 3)
+    const v4 = chapter.verses.find(v => v.number === 4)
+    expect(v1!.text).toContain('returning exiles')
+    expect(v3!.text).toBe("Parosh's descendants\n2,172")
+    expect(v4!.text).toBe("Shephatiah's descendants\n372")
+  })
+})
