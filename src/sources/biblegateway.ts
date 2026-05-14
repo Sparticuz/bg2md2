@@ -51,61 +51,24 @@ function parseChapter(html: string, book: string, chapter: number, version: stri
     }
   })
 
-  // Extract verses from paragraphs
-  passageText.find('p').each((_, p) => {
-    const $p = $(p)
-
-    $p.find('.versenum, .chapternum').each((_, numEl) => {
-      const $num = $(numEl)
-      const verseNum = parseInt($num.text().trim(), 10)
-      if (isNaN(verseNum)) return
-
-      const $clone = $p.clone()
-      $clone.find('.crossreference').remove()
-      $clone.find('.footnote').remove()
-
-      let text = ''
-      let foundNum = false
-      $clone.contents().each((_, node) => {
-        if (node.type === 'tag') {
-          const $node = $(node)
-          const cls = $node.attr('class') ?? ''
-          if (cls.includes('versenum') || cls.includes('chapternum')) {
-            if ($node.text().trim() === String(verseNum)) {
-              foundNum = true
-              return
-            }
-            if (foundNum) return
-          }
-          if (foundNum) text += $node.text()
-        } else if (node.type === 'text' && foundNum) {
-          text += (node as any).data
-        }
-      })
-
-      const cleanText = text.trim().replace(/\s+/g, ' ')
-      if (cleanText) {
-        verses.push({ number: verseNum, text: cleanText })
-      }
-    })
+  // Extract verses using span.text elements (e.g. class="text Gen-1-1")
+  passageText.find('span[class*=" text "], span[class^="text "]').each((_, el) => {
+    const $el = $(el)
+    const cls = $el.attr('class') ?? ''
+    // Match pattern like "text Gen-1-1" or "text John-3-16"
+    const match = cls.match(/\btext\s+\S+-\d+-(\d+)\b/)
+    if (!match) return
+    const verseNum = parseInt(match[1], 10)
+    if (isNaN(verseNum)) return
+    $el.find('.crossreference, .footnote').remove()
+    // Remove verse/chapter number from text
+    $el.find('.versenum, .chapternum').remove()
+    const text = $el.text().trim().replace(/\s+/g, ' ')
+    if (text && !verses.find(v => v.number === verseNum)) {
+      verses.push({ number: verseNum, text })
+    }
   })
-
-  // Fallback: if no verses found, try class-based selector
-  if (verses.length === 0) {
-    passageText.find('[class*="text-"]').each((_, el) => {
-      const $el = $(el)
-      const cls = $el.attr('class') ?? ''
-      const match = cls.match(/\b(\w+)-(\d+)-(\d+)\b/)
-      if (!match) return
-      const verseNum = parseInt(match[3], 10)
-      $el.find('.crossreference, .footnote').remove()
-      const text = $el.text().trim().replace(/\s+/g, ' ')
-      if (text && !verses.find(v => v.number === verseNum)) {
-        verses.push({ number: verseNum, text })
-      }
-    })
-    verses.sort((a, b) => a.number - b.number)
-  }
+  verses.sort((a, b) => a.number - b.number)
 
   return { book, chapter, version, verses, footnotes, headings }
 }
