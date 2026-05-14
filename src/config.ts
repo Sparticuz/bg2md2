@@ -8,6 +8,8 @@ export interface Config {
   wikilinks: boolean
   boldWordsOfJesus: boolean
   includeHeaders: boolean
+  includeFootnotes: boolean
+  includeCrossRefs: boolean
   requestDelayMs: number
   books?: string[]
 }
@@ -22,6 +24,8 @@ const DEFAULTS: Config = {
   wikilinks: true,
   boldWordsOfJesus: false,
   includeHeaders: false,
+  includeFootnotes: true,
+  includeCrossRefs: false,
   requestDelayMs: 500,
 }
 

@@ -10,6 +10,7 @@ const GENESIS_CHAPTERS: Chapter[] = [
     version: 'CSB',
     verses: [{ number: 1, text: 'In the beginning.', paragraphIndex: 0 }],
     footnotes: [],
+    crossRefs: [],
     headings: [{ beforeVerse: 1, text: 'The Creation' }],
   },
   {
@@ -18,6 +19,7 @@ const GENESIS_CHAPTERS: Chapter[] = [
     version: 'CSB',
     verses: [{ number: 1, text: 'The heavens and the earth were completed.', paragraphIndex: 0 }],
     footnotes: [],
+    crossRefs: [],
     headings: [
       { beforeVerse: 1, text: 'The Seventh Day' },
     ],
@@ -76,6 +78,7 @@ describe('renderBookToc', () => {
       version: 'CSB',
       verses: [],
       footnotes: [],
+      crossRefs: [],
       headings: [],
     }
     const md = renderBookToc('CSB', getBook('Romans')!, [romans1])

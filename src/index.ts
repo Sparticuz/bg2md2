@@ -29,7 +29,10 @@ function buildChapterList(config: ReturnType<typeof loadConfig>): Array<{ book: 
 
 function getSource(config: ReturnType<typeof loadConfig>): Source {
   if (config.source === 'biblegateway') {
-    return new BibleGatewaySource()
+    return new BibleGatewaySource({
+      includeFootnotes: config.includeFootnotes,
+      includeCrossRefs: config.includeCrossRefs,
+    })
   }
   throw new Error(`Unknown source: "${config.source}". Only "biblegateway" is supported in v1.`)
 }

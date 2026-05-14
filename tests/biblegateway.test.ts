@@ -60,6 +60,97 @@ describe('parseChapter (unit)', () => {
     expect(v4!.text).toContain('Buy it in the presence')
     expect(v4!.text).toContain('"I want to redeem it,"')
   })
+
+  it('sets poetry:true on verses inside div.poetry', () => {
+    const html = `
+      <div class="passage-text">
+        <div class="poetry">
+          <p class="line">
+            <span id="en-CSB-1" class="text Ps-1-1">
+              <sup class="versenum">1 </sup>Blessed is the man<br/>who walks not in counsel of the wicked.
+            </span>
+          </p>
+        </div>
+        <p>
+          <span id="en-CSB-2" class="text Ps-1-2">
+            <sup class="versenum">2 </sup>But his delight is in the law of the Lord.
+          </span>
+        </p>
+      </div>
+    `
+    const chapter = parseChapter(html, 'Ps', 1, 'CSB')
+    const v1 = chapter.verses.find(v => v.number === 1)
+    const v2 = chapter.verses.find(v => v.number === 2)
+    expect(v1?.poetry).toBe(true)
+    expect(v2?.poetry).toBeUndefined()
+  })
+
+  it('preserves <br> as newline within poetry verse text', () => {
+    const html = `
+      <div class="passage-text">
+        <div class="poetry">
+          <p class="line">
+            <span id="en-CSB-1" class="text Ps-1-1">
+              <sup class="versenum">1 </sup>The Lord is my shepherd;<br/>I have what I need.
+            </span>
+          </p>
+        </div>
+      </div>
+    `
+     const chapter = parseChapter(html, 'Ps', 1, 'CSB')
+    const v1 = chapter.verses.find(v => v.number === 1)
+    expect(v1!.text).toBe('The Lord is my shepherd;\nI have what I need.')
+  })
+
+  it('parses crossRefs when includeCrossRefs is true', () => {
+    const html = `
+      <div class="passage-text">
+        <p>
+          <span id="en-CSB-57" class="text Gen-3-1">
+            <sup class="versenum">1 </sup>
+            Now the serpent
+            <sup class='crossreference' data-cr='#cen-CSB-57A'><a href="#cen-CSB-57A">A</a></sup>
+            was the most cunning
+          </span>
+        </p>
+        <div class="crossrefs hidden">
+          <h4>Cross references</h4>
+          <ol>
+            <li id="cen-CSB-57A">
+              <a href="#en-CSB-57">3:1</a> :
+              <a class="crossref-link" data-bibleref="Matthew 10:16, 2 Corinthians 11:3">Mt 10:16; 2Co 11:3</a>
+            </li>
+          </ol>
+        </div>
+      </div>
+    `
+    const chapter = parseChapter(html, 'Genesis', 3, 'CSB', { includeCrossRefs: true })
+    expect(chapter.crossRefs).toHaveLength(1)
+    expect(chapter.crossRefs[0].label).toBe('A')
+    expect(chapter.crossRefs[0].refs).toBe('Matthew 10:16, 2 Corinthians 11:3')
+    // Inline marker present in verse text
+    const v1 = chapter.verses.find(v => v.number === 1)
+    expect(v1!.text).toContain('[^A]')
+  })
+
+  it('strips crossRef markers when includeCrossRefs is false', () => {
+    const html = `
+      <div class="passage-text">
+        <p>
+          <span id="en-CSB-57" class="text Gen-3-1">
+            <sup class="versenum">1 </sup>
+            Now the serpent
+            <sup class='crossreference' data-cr='#cen-CSB-57A'><a href="#cen-CSB-57A">A</a></sup>
+            was the most cunning
+          </span>
+        </p>
+      </div>
+    `
+    const chapter = parseChapter(html, 'Genesis', 3, 'CSB', { includeCrossRefs: false })
+    expect(chapter.crossRefs).toHaveLength(0)
+    const v1 = chapter.verses.find(v => v.number === 1)
+    expect(v1!.text).not.toContain('[^A]')
+  })
 })
 
 describe.skip('BibleGatewaySource (live, skip in CI)', () => {

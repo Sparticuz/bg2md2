@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio'
-import type { Chapter, Verse, Footnote, SectionHeading, Source } from './types.js'
+import type { Chapter, Verse, Footnote, CrossRef, SectionHeading, Source } from './types.js'
 
 const BASE_URL = 'https://www.biblegateway.com/passage/'
 
@@ -14,61 +14,125 @@ async function fetchHtml(url: string): Promise<string> {
 }
 
 export class BibleGatewaySource implements Source {
+  private opts: { includeFootnotes: boolean; includeCrossRefs: boolean }
+
+  constructor(opts: { includeFootnotes?: boolean; includeCrossRefs?: boolean } = {}) {
+    this.opts = {
+      includeFootnotes: opts.includeFootnotes ?? true,
+      includeCrossRefs: opts.includeCrossRefs ?? false,
+    }
+  }
+
   async fetchChapter(book: string, chapter: number, version: string): Promise<Chapter> {
     const search = encodeURIComponent(`${book} ${chapter}`)
     const url = `${BASE_URL}?search=${search}&version=${version}&interface=print`
     const html = await fetchHtml(url)
-    return parseChapter(html, book, chapter, version)
+    return parseChapter(html, book, chapter, version, this.opts)
   }
 }
 
 /**
  * Extract text from a verse span, converting inline footnote <sup> elements
- * to [^id] markers and stripping everything else (crossrefs, verse nums).
+ * to [^id] markers and optionally keeping crossref (A) markers.
  */
-function extractVerseText($el: cheerio.Cheerio<any>, $: cheerio.CheerioAPI): string {
+function extractVerseText(
+  $el: cheerio.Cheerio<any>,
+  $: cheerio.CheerioAPI,
+  opts: { includeFootnotes: boolean; includeCrossRefs: boolean } = { includeFootnotes: true, includeCrossRefs: false },
+): string {
   // Clone so we don't mutate the tree
   const $clone = $el.clone()
 
-  // Remove cross-reference superscripts entirely
-  $clone.find('.crossreference').remove()
+  if (opts.includeCrossRefs) {
+    // Replace crossref superscripts with [^label] markers
+    $clone.find('sup.crossreference').each((_, sup) => {
+      const $sup = $(sup)
+      const label = $sup.find('a').text().trim()
+      if (label) {
+        $sup.replaceWith(`[^${label}]`)
+      } else {
+        $sup.remove()
+      }
+    })
+  } else {
+    // Remove cross-reference superscripts entirely
+    $clone.find('.crossreference').remove()
+  }
 
-  // Replace footnote superscripts with [^id] markers
-  $clone.find('sup.footnote').each((_, sup) => {
-    const fn = $(sup).attr('data-fn') ?? ''
-    const id = fn.replace(/^#/, '')
-    if (id) {
-      $(sup).replaceWith(`[^${id}]`)
-    } else {
-      $(sup).remove()
-    }
-  })
+  if (opts.includeFootnotes) {
+    // Replace footnote superscripts with [^id] markers
+    $clone.find('sup.footnote').each((_, sup) => {
+      const fn = $(sup).attr('data-fn') ?? ''
+      const id = fn.replace(/^#/, '')
+      if (id) {
+        $(sup).replaceWith(`[^${id}]`)
+      } else {
+        $(sup).remove()
+      }
+    })
+  } else {
+    $clone.find('sup.footnote').remove()
+  }
 
   // Remove verse/chapter number elements
   $clone.find('.versenum, .chapternum').remove()
 
-  return $clone.text().trim().replace(/\s+/g, ' ')
+  // Replace <br> with newline sentinel before extracting text
+  $clone.find('br').replaceWith('\n')
+
+  // Split on newlines, trim each line, drop empty lines, rejoin
+  return $clone.text().split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n')
 }
 
-export function parseChapter(html: string, book: string, chapter: number, version: string): Chapter {
+export function parseChapter(
+  html: string,
+  book: string,
+  chapter: number,
+  version: string,
+  opts: { includeFootnotes?: boolean; includeCrossRefs?: boolean } = {},
+): Chapter {
+  const includeFootnotes = opts.includeFootnotes ?? true
+  const includeCrossRefs = opts.includeCrossRefs ?? false
   const $ = cheerio.load(html)
   const verses: Verse[] = []
   const footnotes: Footnote[] = []
+  const crossRefs: CrossRef[] = []
   const headings: SectionHeading[] = []
 
   const passageText = $('.passage-text')
 
   // Collect footnotes from the footnotes list
   // Structure: <li id="fen-WEB-1a"><a ...>1:1</a> <span class='footnote-text'>text</span></li>
-  passageText.find('.footnotes li[id]').each((_, el) => {
-    const $el = $(el)
-    const id = $el.attr('id') ?? ''
-    if (!id) return
-    const text = $el.find('.footnote-text').text().trim().replace(/\s+/g, ' ')
-    if (text) {
-      footnotes.push({ id, text })
-    }
-  })
+  if (includeFootnotes) {
+    passageText.find('.footnotes li[id]').each((_, el) => {
+      const $el = $(el)
+      const id = $el.attr('id') ?? ''
+      if (!id) return
+      const text = $el.find('.footnote-text').text().trim().replace(/\s+/g, ' ')
+      if (text) {
+        footnotes.push({ id, text })
+      }
+    })
+  }
+
+  // Collect crossrefs from the crossrefs list
+  // Structure: <li id="cen-CSB-57A"><a ...>3:1</a> : <a class="crossref-link" data-bibleref="...">Mt 10:16</a></li>
+  if (includeCrossRefs) {
+    passageText.find('.crossrefs li[id]').each((_, el) => {
+      const $el = $(el)
+      const id = $el.attr('id') ?? ''
+      if (!id) return
+      // Label is the last character of the id (e.g. "A" from "cen-CSB-57A")
+      const label = id.slice(-1).toUpperCase()
+      // Full refs from data-bibleref attribute on the crossref-link
+      const refs = $el.find('a.crossref-link').attr('data-bibleref') ?? $el.find('a.crossref-link').text().trim()
+      if (refs) {
+        crossRefs.push({ id, label, refs })
+      }
+    })
+  }
+
+  const verseOpts = { includeFootnotes, includeCrossRefs }
 
   // Collect section headings (h3/h4 before verse paragraphs)
   // We'll determine which verse they precede by looking at the next verse span
@@ -104,7 +168,7 @@ export function parseChapter(html: string, book: string, chapter: number, versio
       const verseNum = parseInt(m[1], 10)
       if (isNaN(verseNum)) return
 
-      const text = extractVerseText($el, $)
+      const text = extractVerseText($el, $, verseOpts)
       if (!text) return
 
       // If this verse already exists, append continuation text as a new line
@@ -112,6 +176,14 @@ export function parseChapter(html: string, book: string, chapter: number, versio
       const existing = verses.find(v => v.number === verseNum)
       if (existing) {
         existing.text = existing.text + '\n' + text
+        // If this continuation span is inside a poetry block, mark the verse as poetry.
+        // If it wasn't already poetry, the first line is a prose intro.
+        if ($el.closest('div.poetry').length > 0) {
+          if (!existing.poetry) {
+            existing.poetryIntro = true
+          }
+          existing.poetry = true
+        }
         foundVerseInParagraph = true
         return
       }
@@ -119,11 +191,15 @@ export function parseChapter(html: string, book: string, chapter: number, versio
       // Check for words of Jesus
       const wordsOfJesus = $el.find('span.woj').length > 0
 
+      // Check if this verse is inside a poetry block
+      const poetry = $el.closest('div.poetry').length > 0
+
       verses.push({
         number: verseNum,
         text,
         paragraphIndex,
         ...(wordsOfJesus ? { wordsOfJesus: true } : {}),
+        ...(poetry ? { poetry: true } : {}),
       })
       foundVerseInParagraph = true
     })
@@ -135,5 +211,5 @@ export function parseChapter(html: string, book: string, chapter: number, versio
 
   verses.sort((a, b) => a.number - b.number)
 
-  return { book, chapter, version, verses, footnotes, headings }
+  return { book, chapter, version, verses, footnotes, crossRefs, headings }
 }
