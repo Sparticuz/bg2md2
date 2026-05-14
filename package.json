@@ -4,7 +4,7 @@
   "description": "Fetch Bible text from BibleGateway and convert to Obsidian markdown",
   "main": "index.js",
   "bin": {
-    "bg2md": "./dist/cli.js"
+    "bg2md": "./dist/cli.cjs"
   },
   "scripts": {
     "build": "tsdown",
