@@ -1,9 +1,12 @@
 import { getAllBooks, getBook } from './canon.js'
 import { loadConfig, type CliOverrides } from './config.js'
 import { render } from './renderer.js'
-import { resolvePath, writeChapter } from './writer.js'
+import { resolvePath, writeChapter, writeToc } from './writer.js'
 import { BibleGatewaySource } from './sources/biblegateway.js'
+import { renderBookToc, renderBibleToc } from './toc.js'
 import type { Source } from './sources/types.js'
+import type { Chapter } from './sources/types.js'
+import { join } from 'node:path'
 
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -66,6 +69,7 @@ export async function run(configPath: string, overrides: CliOverrides = {}, dryR
 
   let success = 0
   let skipped = 0
+  const fetchedChapters: Chapter[] = []
 
   for (let i = 0; i < chapters.length; i++) {
     const { book, chapter } = chapters[i]
@@ -84,6 +88,7 @@ export async function run(configPath: string, overrides: CliOverrides = {}, dryR
         writeChapter(filePath, markdown)
       }
 
+      fetchedChapters.push(chapterData)
       if (verbose) process.stdout.write(' ✓\n')
       success++
     } catch (err: any) {
@@ -98,4 +103,30 @@ export async function run(configPath: string, overrides: CliOverrides = {}, dryR
   }
 
   console.log(`Done. ${success} chapters written, ${skipped} skipped.`)
+
+  if (!dryRun && fetchedChapters.length > 0) {
+    // Group fetched chapters by book name
+    const byBook = new Map<string, Chapter[]>()
+    for (const ch of fetchedChapters) {
+      if (!byBook.has(ch.book)) byBook.set(ch.book, [])
+      byBook.get(ch.book)!.push(ch)
+    }
+
+    // Write per-book TOC files
+    for (const [bookName, bookChapters] of byBook) {
+      const bookMeta = getBook(bookName)!
+      const tocContent = renderBookToc(config.version, bookMeta, bookChapters)
+      const base = config.outputDir.endsWith('/') ? config.outputDir : config.outputDir + '/'
+      const tocPath = join(base, config.version, bookName, `${bookName}.md`)
+      writeToc(tocPath, tocContent)
+      if (verbose) console.log(`TOC → ${tocPath}`)
+    }
+
+    // Write whole-Bible TOC
+    const bibleTocContent = renderBibleToc(config.version)
+    const base = config.outputDir.endsWith('/') ? config.outputDir : config.outputDir + '/'
+    const bibleTocPath = join(base, config.version, 'Bible.md')
+    writeToc(bibleTocPath, bibleTocContent)
+    if (verbose) console.log(`TOC → ${bibleTocPath}`)
+  }
 }
