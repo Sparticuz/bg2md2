@@ -1,6 +1,6 @@
-import { mkdirSync, writeFileSync } from 'fs'
-import { dirname, join } from 'path'
-import type { Config } from './config'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import type { Config } from './config.js'
 
 export function resolvePath(book: string, chapter: number, config: Config): string {
   const chapterPadded = String(chapter).padStart(3, '0')
@@ -21,4 +21,9 @@ export function resolvePath(book: string, chapter: number, config: Config): stri
 export async function writeChapter(filePath: string, markdown: string): Promise<void> {
   mkdirSync(dirname(filePath), { recursive: true })
   writeFileSync(filePath, markdown, 'utf-8')
+}
+
+export async function writeToc(filePath: string, content: string): Promise<void> {
+  mkdirSync(dirname(filePath), { recursive: true })
+  writeFileSync(filePath, content, 'utf-8')
 }
