@@ -61,16 +61,23 @@ describe('render', () => {
     expect(md).toContain('next: "[[CSB/Genesis/Genesis 3]]"')
   })
 
-  it('outputs display title heading block', () => {
+  it('outputs centered HTML title block with subtitle, book name, and chapter number', () => {
     const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
-    expect(md).toContain('### The First Book of Moses,')
-    expect(md).toContain('### Commonly Called')
-    expect(md).toContain('# Genesis')
+    expect(md).toContain('<p align="center">')
+    expect(md).toContain('<em>The First Book of Moses,<br/>Commonly Called</em>')
+    expect(md).toContain('<strong>Genesis</strong>')
+    expect(md).toContain('Chapter 1')
+    expect(md).not.toContain('### The First Book of Moses,')
+    expect(md).not.toContain('# Genesis')
+    expect(md).not.toContain('**1**')
   })
 
-  it('outputs bold chapter number', () => {
-    const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
-    expect(md).toContain('**1**')
+  it('omits subtitle line in HTML title block for books with single title line', () => {
+    // Romans has a single title line: "Romans"
+    const romans1: Chapter = { ...GENESIS_1, book: 'Romans', chapter: 1, version: 'CSB' }
+    const md = render(romans1, BASE_CONFIG, getBook('Romans')!)
+    expect(md).toContain('<strong>Romans</strong>')
+    expect(md).not.toContain('<em>')
   })
 
   it('groups verses within same paragraph on one line', () => {
@@ -98,9 +105,20 @@ describe('render', () => {
     expect(md).toContain('[^1]: The Hebrew word for God is Elohim.')
   })
 
-  it('outputs wikilink navigation after horizontal rule', () => {
+  it('includes toc wikilink in frontmatter pointing to book TOC', () => {
     const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
-    expect(md).toContain('[[CSB/Genesis/Genesis 2|Next →]]')
+    expect(md).toContain('toc: "[[CSB/Genesis/Genesis]]"')
+  })
+
+  it('does not output a markdown nav table', () => {
+    const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
+    expect(md).not.toContain('|:---|---:|')
+  })
+
+  it('does not output nav table for middle chapter either', () => {
+    const gen2: Chapter = { ...GENESIS_1, chapter: 2 }
+    const md = render(gen2, BASE_CONFIG, getBook('Genesis')!)
+    expect(md).not.toContain('|:---|---:|')
   })
 
   it('includes section headings when includeHeaders is true', () => {

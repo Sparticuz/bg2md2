@@ -23,6 +23,8 @@ function buildFrontmatter(chapter: Chapter, config: Config, book: BookMeta): str
     lines.push(`next: "${buildNavWikilink(chapter.version, chapter.book, chapter.chapter + 1)}"`)
   }
 
+  lines.push(`toc: "[[${chapter.version}/${chapter.book}/${chapter.book}]]"`)
+
   lines.push('---')
   return lines.join('\n')
 }
@@ -76,22 +78,6 @@ function buildBody(chapter: Chapter, config: Config, fnMap: Map<string, number>)
   return lines.join('\n')
 }
 
-function buildNavLinks(chapter: Chapter, config: Config, book: BookMeta): string {
-  const hasPrev = chapter.chapter > 1
-  const hasNext = chapter.chapter < book.chapters
-
-  if (!hasPrev && !hasNext) return ''
-
-  const prev = hasPrev
-    ? `[[${chapter.version}/${chapter.book}/${chapter.book} ${chapter.chapter - 1}|← ${chapter.book} ${chapter.chapter - 1}]]`
-    : ''
-  const next = hasNext
-    ? `[[${chapter.version}/${chapter.book}/${chapter.book} ${chapter.chapter + 1}|${chapter.book} ${chapter.chapter + 1} →]]`
-    : ''
-
-  return `| ${prev} | ${next} |\n|:---|---:|`
-}
-
 function buildFootnotes(chapter: Chapter, fnMap: Map<string, number>): string {
   if (chapter.footnotes.length === 0) return ''
   return chapter.footnotes.map(f => `[^${fnMap.get(f.id)}]: ${f.text}`).join('\n')
@@ -113,12 +99,6 @@ export function render(chapter: Chapter, config: Config, book: BookMeta): string
   parts.push('')
   parts.push('---')
   parts.push('')
-
-  const navLinks = buildNavLinks(chapter, config, book)
-  if (navLinks) {
-    parts.push(navLinks)
-    parts.push('')
-  }
 
   const footnotes = buildFootnotes(chapter, fnMap)
   if (footnotes) {
