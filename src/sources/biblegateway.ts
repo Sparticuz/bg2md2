@@ -50,7 +50,7 @@ function extractVerseText($el: cheerio.Cheerio<any>, $: cheerio.CheerioAPI): str
   return $clone.text().trim().replace(/\s+/g, ' ')
 }
 
-function parseChapter(html: string, book: string, chapter: number, version: string): Chapter {
+export function parseChapter(html: string, book: string, chapter: number, version: string): Chapter {
   const $ = cheerio.load(html)
   const verses: Verse[] = []
   const footnotes: Footnote[] = []
@@ -104,11 +104,17 @@ function parseChapter(html: string, book: string, chapter: number, version: stri
       const verseNum = parseInt(m[1], 10)
       if (isNaN(verseNum)) return
 
-      // Skip if we already captured this verse (shouldn't happen, but safety check)
-      if (verses.find(v => v.number === verseNum)) return
-
       const text = extractVerseText($el, $)
       if (!text) return
+
+      // If this verse already exists, append continuation text as a new line
+      // (e.g. Ruth 4:18-22 genealogy list where each line is a separate <p>/<span>)
+      const existing = verses.find(v => v.number === verseNum)
+      if (existing) {
+        existing.text = existing.text + '\n' + text
+        foundVerseInParagraph = true
+        return
+      }
 
       // Check for words of Jesus
       const wordsOfJesus = $el.find('span.woj').length > 0
