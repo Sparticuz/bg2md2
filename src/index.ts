@@ -1,9 +1,9 @@
-import { getAllBooks, getBook } from './canon'
-import { loadConfig, type CliOverrides } from './config'
-import { render } from './renderer'
-import { resolvePath, writeChapter } from './writer'
-import { BibleGatewaySource } from './sources/biblegateway'
-import type { Source } from './sources/types'
+import { getAllBooks, getBook } from './canon.js'
+import { loadConfig, type CliOverrides } from './config.js'
+import { render } from './renderer.js'
+import { resolvePath, writeChapter } from './writer.js'
+import { BibleGatewaySource } from './sources/biblegateway.js'
+import type { Source } from './sources/types.js'
 
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -81,7 +81,7 @@ export async function run(configPath: string, overrides: CliOverrides = {}, dryR
       const markdown = render(chapterData, config, bookMeta)
 
       if (!dryRun) {
-        await writeChapter(filePath, markdown)
+        writeChapter(filePath, markdown)
       }
 
       if (verbose) process.stdout.write(' ✓\n')

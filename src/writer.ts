@@ -18,12 +18,15 @@ export function resolvePath(book: string, chapter: number, config: Config): stri
   return joined
 }
 
-export async function writeChapter(filePath: string, markdown: string): Promise<void> {
-  mkdirSync(dirname(filePath), { recursive: true })
-  writeFileSync(filePath, markdown, 'utf-8')
-}
-
-export async function writeToc(filePath: string, content: string): Promise<void> {
+function writeFile(filePath: string, content: string): void {
   mkdirSync(dirname(filePath), { recursive: true })
   writeFileSync(filePath, content, 'utf-8')
+}
+
+export function writeChapter(filePath: string, markdown: string): void {
+  writeFile(filePath, markdown)
+}
+
+export function writeToc(filePath: string, content: string): void {
+  writeFile(filePath, content)
 }
