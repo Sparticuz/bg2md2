@@ -173,11 +173,13 @@ export function parseChapter(
       const text = extractVerseText($el, $, verseOpts)
       if (!text) return
 
-      // If this verse already exists, append continuation text as a new line
-      // (e.g. Ruth 4:18-22 genealogy list where each line is a separate <p>/<span>)
+      // If this verse already exists, append continuation text
+      // Use em space for table-cell continuations (e.g. Ezra 2 name + count columns),
+      // newline for all other continuations (poetry, multi-paragraph verses).
       const existing = verses.find(v => v.number === verseNum)
       if (existing) {
-        existing.text = existing.text + '\n' + text
+        const sep = $el.closest('td').length > 0 ? '\u2003' : '\n'
+        existing.text = existing.text + sep + text
         // If this continuation span is inside a poetry block, mark the verse as poetry.
         // If it wasn't already poetry, the first line is a prose intro.
         if ($el.closest('div.poetry').length > 0) {
