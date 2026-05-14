@@ -1,18 +1,8 @@
 import type { Chapter } from './sources/types.js'
 import type { BookMeta } from './canon.js'
 import { getAllBooks } from './canon.js'
+import { buildCenteredTitle } from './render-utils.js'
 
-function buildCenteredTitle(book: BookMeta): string {
-  const bookName = book.titleLines[book.titleLines.length - 1]
-  const subtitleLines = book.titleLines.slice(0, -1)
-  const lines: string[] = ['<p align="center">']
-  if (subtitleLines.length > 0) {
-    lines.push(`<em>${subtitleLines.join('<br/>')}</em><br/>`)
-  }
-  lines.push(`<strong>${bookName}</strong>`)
-  lines.push('</p>')
-  return lines.join('\n')
-}
 
 export function renderBookToc(version: string, book: BookMeta, chapters: Chapter[]): string {
   const parts: string[] = []

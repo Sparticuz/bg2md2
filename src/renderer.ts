@@ -1,6 +1,7 @@
 import type { Chapter, SectionHeading } from './sources/types.js'
 import type { Config } from './config.js'
 import type { BookMeta } from './canon.js'
+import { buildCenteredTitle } from './render-utils.js'
 
 function buildNavWikilink(version: string, book: string, chapter: number): string {
   return `[[${version}/${book}/${book} ${chapter}]]`
@@ -26,16 +27,9 @@ function buildFrontmatter(chapter: Chapter, config: Config, book: BookMeta): str
   return lines.join('\n')
 }
 
-function buildTitleBlock(book: BookMeta): string {
-  return book.titleLines
-    .map((line, i) => (i === book.titleLines.length - 1 ? `# ${line}` : `### ${line}`))
-    .join('\n')
-}
 
 function buildBody(chapter: Chapter, config: Config, fnMap: Map<string, number>): string {
   const lines: string[] = []
-  lines.push(`**${chapter.chapter}**`)
-  lines.push('')
 
   const headingMap = new Map<number, SectionHeading>(
     (chapter.headings ?? []).map(h => [h.beforeVerse, h])
@@ -83,18 +77,19 @@ function buildBody(chapter: Chapter, config: Config, fnMap: Map<string, number>)
 }
 
 function buildNavLinks(chapter: Chapter, config: Config, book: BookMeta): string {
-  const parts: string[] = []
+  const hasPrev = chapter.chapter > 1
+  const hasNext = chapter.chapter < book.chapters
 
-  if (chapter.chapter > 1) {
-    const link = buildNavWikilink(chapter.version, chapter.book, chapter.chapter - 1)
-    parts.push(`${link.replace(']]', '|← Previous]]')}`)
-  }
-  if (chapter.chapter < book.chapters) {
-    const link = buildNavWikilink(chapter.version, chapter.book, chapter.chapter + 1)
-    parts.push(`${link.replace(']]', '|Next →]]')}`)
-  }
+  if (!hasPrev && !hasNext) return ''
 
-  return parts.join('  \n')
+  const prev = hasPrev
+    ? `[[${chapter.version}/${chapter.book}/${chapter.book} ${chapter.chapter - 1}|← ${chapter.book} ${chapter.chapter - 1}]]`
+    : ''
+  const next = hasNext
+    ? `[[${chapter.version}/${chapter.book}/${chapter.book} ${chapter.chapter + 1}|${chapter.book} ${chapter.chapter + 1} →]]`
+    : ''
+
+  return `| ${prev} | ${next} |\n|:---|---:|`
 }
 
 function buildFootnotes(chapter: Chapter, fnMap: Map<string, number>): string {
@@ -112,7 +107,7 @@ export function render(chapter: Chapter, config: Config, book: BookMeta): string
 
   parts.push(buildFrontmatter(chapter, config, book))
   parts.push('')
-  parts.push(buildTitleBlock(book))
+  parts.push(buildCenteredTitle(book, chapter.chapter))
   parts.push('')
   parts.push(buildBody(chapter, config, fnMap))
   parts.push('')
