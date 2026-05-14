@@ -12,15 +12,12 @@ export function renderBookToc(version: string, book: BookMeta, chapters: Chapter
   parts.push(`version: ${version}`)
   parts.push(`book: ${book.name}`)
   parts.push('type: toc')
+  parts.push(`bible: "[[${version}/Bible]]"`)
   parts.push('---')
   parts.push('')
 
   // Title block
   parts.push(buildCenteredTitle(book))
-  parts.push('')
-
-  // Link back to Bible TOC
-  parts.push(`[[${version}/Bible|← ${version} Bible]]`)
   parts.push('')
 
   // TOC heading
