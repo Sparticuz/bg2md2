@@ -1,0 +1,28 @@
+{
+  "name": "bg2md",
+  "version": "0.1.0",
+  "description": "Fetch Bible text from BibleGateway and convert to Obsidian markdown",
+  "main": "index.js",
+  "bin": {
+    "bg2md": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "keywords": ["bible", "obsidian", "markdown", "biblegateway"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "commander": "^14.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^25.7.0",
+    "tsdown": "^0.22.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.6"
+  }
+}
