@@ -116,16 +116,14 @@ export async function run(configPath: string, overrides: CliOverrides = {}, dryR
     for (const [bookName, bookChapters] of byBook) {
       const bookMeta = getBook(bookName)!
       const tocContent = renderBookToc(config.version, bookMeta, bookChapters)
-      const base = config.outputDir.endsWith('/') ? config.outputDir : config.outputDir + '/'
-      const tocPath = join(base, config.version, bookName, `${bookName}.md`)
+      const tocPath = join(config.outputDir, config.version, bookName, `${bookName}.md`)
       writeToc(tocPath, tocContent)
       if (verbose) console.log(`TOC → ${tocPath}`)
     }
 
     // Write whole-Bible TOC
     const bibleTocContent = renderBibleToc(config.version)
-    const base = config.outputDir.endsWith('/') ? config.outputDir : config.outputDir + '/'
-    const bibleTocPath = join(base, config.version, 'Bible.md')
+    const bibleTocPath = join(config.outputDir, config.version, 'Bible.md')
     writeToc(bibleTocPath, bibleTocContent)
     if (verbose) console.log(`TOC → ${bibleTocPath}`)
   }
