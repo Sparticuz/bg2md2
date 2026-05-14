@@ -78,3 +78,38 @@ describe('renderBookToc', () => {
     expect(md).not.toContain('<em>')
   })
 })
+
+describe('renderBibleToc', () => {
+  it('produces YAML frontmatter with version and type=toc', () => {
+    const md = renderBibleToc('CSB')
+    expect(md).toContain('version: CSB')
+    expect(md).toContain('type: toc')
+  })
+
+  it('includes OT and NT section headers', () => {
+    const md = renderBibleToc('CSB')
+    expect(md).toContain('## Old Testament')
+    expect(md).toContain('## New Testament')
+  })
+
+  it('links to the per-book TOC file for OT books', () => {
+    const md = renderBibleToc('CSB')
+    expect(md).toContain('[[CSB/Genesis/Genesis|Genesis]]')
+    expect(md).toContain('[[CSB/Malachi/Malachi|Malachi]]')
+  })
+
+  it('links to the per-book TOC file for NT books', () => {
+    const md = renderBibleToc('CSB')
+    expect(md).toContain('[[CSB/Matthew/Matthew|Matthew]]')
+    expect(md).toContain('[[CSB/Revelation/Revelation|Revelation]]')
+  })
+
+  it('OT books appear before NT section header', () => {
+    const md = renderBibleToc('CSB')
+    const otIdx = md.indexOf('[[CSB/Genesis/Genesis|Genesis]]')
+    const ntHeader = md.indexOf('## New Testament')
+    const ntIdx = md.indexOf('[[CSB/Matthew/Matthew|Matthew]]')
+    expect(otIdx).toBeLessThan(ntHeader)
+    expect(ntHeader).toBeLessThan(ntIdx)
+  })
+})

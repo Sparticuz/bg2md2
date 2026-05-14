@@ -35,6 +35,36 @@ export function renderBookToc(version: string, book: BookMeta, chapters: Chapter
 }
 
 export function renderBibleToc(version: string): string {
-  // placeholder — implemented in Task 3
-  return ''
+  const parts: string[] = []
+
+  // Frontmatter
+  parts.push('---')
+  parts.push(`version: ${version}`)
+  parts.push('type: toc')
+  parts.push('---')
+  parts.push('')
+
+  // Title
+  parts.push(`# ${version}`)
+  parts.push('')
+
+  const allBooks = getAllBooks()
+  const otBooks = allBooks.filter(b => b.testament === 'OT')
+  const ntBooks = allBooks.filter(b => b.testament === 'NT')
+
+  parts.push('## Old Testament')
+  parts.push('')
+  for (const book of otBooks) {
+    parts.push(`- [[${version}/${book.name}/${book.name}|${book.name}]]`)
+  }
+  parts.push('')
+
+  parts.push('## New Testament')
+  parts.push('')
+  for (const book of ntBooks) {
+    parts.push(`- [[${version}/${book.name}/${book.name}|${book.name}]]`)
+  }
+  parts.push('')
+
+  return parts.join('\n')
 }
