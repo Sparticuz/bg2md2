@@ -32,7 +32,7 @@ export const BOOKS: BookMeta[] = [
   { name: 'Psalms', titleLines: ['Psalms'], testament: 'OT', number: 19, chapters: 150 },
   { name: 'Proverbs', titleLines: ['Proverbs'], testament: 'OT', number: 20, chapters: 31 },
   { name: 'Ecclesiastes', titleLines: ['Ecclesiastes'], testament: 'OT', number: 21, chapters: 12 },
-  { name: 'Song of Solomon', titleLines: ['Song of Solomon'], testament: 'OT', number: 22, chapters: 8 },
+  { name: 'Song of Songs', titleLines: ['Song of Songs'], testament: 'OT', number: 22, chapters: 8 },
   { name: 'Isaiah', titleLines: ['Isaiah'], testament: 'OT', number: 23, chapters: 66 },
   { name: 'Jeremiah', titleLines: ['Jeremiah'], testament: 'OT', number: 24, chapters: 52 },
   { name: 'Lamentations', titleLines: ['Lamentations'], testament: 'OT', number: 25, chapters: 5 },
