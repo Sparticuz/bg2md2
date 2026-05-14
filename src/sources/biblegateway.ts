@@ -122,8 +122,8 @@ export function parseChapter(
       const $el = $(el)
       const id = $el.attr('id') ?? ''
       if (!id) return
-      // Label is the last character of the id (e.g. "A" from "cen-CSB-57A")
-      const label = id.slice(-1).toUpperCase()
+      // Label is the trailing alpha suffix of the id (e.g. "AA" from "cen-CSB-57AA")
+      const label = id.replace(/^.*-\d+/, '').toUpperCase()
       // Full refs from data-bibleref attribute on the crossref-link
       const refs = $el.find('a.crossref-link').attr('data-bibleref') ?? $el.find('a.crossref-link').text().trim()
       if (refs) {
