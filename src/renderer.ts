@@ -32,7 +32,7 @@ function buildTitleBlock(book: BookMeta): string {
     .join('\n')
 }
 
-function buildBody(chapter: Chapter, config: Config): string {
+function buildBody(chapter: Chapter, config: Config, fnMap: Map<string, number>): string {
   const lines: string[] = []
   lines.push(`**${chapter.chapter}**`)
   lines.push('')
@@ -62,6 +62,11 @@ function buildBody(chapter: Chapter, config: Config): string {
     const parts: string[] = []
     for (const verse of group) {
       let text = verse.text
+      // Rewrite footnote refs to sequential numbers
+      text = text.replace(/\[\^([\w-]+)\]/g, (_, id) => {
+        const n = fnMap.get(id)
+        return n !== undefined ? `[^${n}]` : ''
+      })
       if (config.boldWordsOfJesus && verse.wordsOfJesus) {
         text = `**${text}**`
       }
@@ -92,19 +97,24 @@ function buildNavLinks(chapter: Chapter, config: Config, book: BookMeta): string
   return parts.join('  \n')
 }
 
-function buildFootnotes(chapter: Chapter): string {
+function buildFootnotes(chapter: Chapter, fnMap: Map<string, number>): string {
   if (chapter.footnotes.length === 0) return ''
-  return chapter.footnotes.map(f => `[^${f.id}]: ${f.text}`).join('\n')
+  return chapter.footnotes.map(f => `[^${fnMap.get(f.id)}]: ${f.text}`).join('\n')
 }
 
 export function render(chapter: Chapter, config: Config, book: BookMeta): string {
+  // Build sequential footnote id mapping: original id → 1, 2, 3...
+  const fnMap = new Map<string, number>(
+    chapter.footnotes.map((f, i) => [f.id, i + 1])
+  )
+
   const parts: string[] = []
 
   parts.push(buildFrontmatter(chapter, config, book))
   parts.push('')
   parts.push(buildTitleBlock(book))
   parts.push('')
-  parts.push(buildBody(chapter, config))
+  parts.push(buildBody(chapter, config, fnMap))
   parts.push('')
   parts.push('---')
   parts.push('')
@@ -115,7 +125,7 @@ export function render(chapter: Chapter, config: Config, book: BookMeta): string
     parts.push('')
   }
 
-  const footnotes = buildFootnotes(chapter)
+  const footnotes = buildFootnotes(chapter, fnMap)
   if (footnotes) {
     parts.push(footnotes)
   }

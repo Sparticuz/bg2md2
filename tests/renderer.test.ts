@@ -92,10 +92,10 @@ describe('render', () => {
   it('outputs footnotes after horizontal rule', () => {
     const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
     const hrIndex = md.indexOf('\n---\n')
-    const footnoteIndex = md.indexOf('[^fen-CSB-1a]')
+    const footnoteIndex = md.indexOf('[^1]')
     expect(hrIndex).toBeGreaterThan(0)
     expect(footnoteIndex).toBeGreaterThan(hrIndex)
-    expect(md).toContain('[^fen-CSB-1a]: The Hebrew word for God is Elohim.')
+    expect(md).toContain('[^1]: The Hebrew word for God is Elohim.')
   })
 
   it('outputs wikilink navigation after horizontal rule', () => {
