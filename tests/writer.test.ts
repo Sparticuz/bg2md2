@@ -12,6 +12,8 @@ const BASE_CONFIG: Config = {
   boldWordsOfJesus: false,
   includeHeaders: false,
   requestDelayMs: 500,
+  includeFootnotes: false,
+  includeCrossRefs: false
 }
 
 describe('resolvePath', () => {
