@@ -40,6 +40,11 @@ describe('renderBookToc', () => {
     expect(md).not.toMatch(/^# Chapter 1/m)
   })
 
+  it('includes a link back to the Bible TOC', () => {
+    const md = renderBookToc('CSB', getBook('Genesis')!, GENESIS_CHAPTERS)
+    expect(md).toContain('[[CSB/Bible|← CSB Bible]]')
+  })
+
   it('renders a chapter wikilink for each fetched chapter', () => {
     const md = renderBookToc('CSB', getBook('Genesis')!, GENESIS_CHAPTERS)
     expect(md).toContain('[[CSB/Genesis/Genesis 1|Chapter 1]]')

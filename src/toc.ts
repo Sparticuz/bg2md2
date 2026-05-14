@@ -19,6 +19,10 @@ export function renderBookToc(version: string, book: BookMeta, chapters: Chapter
   parts.push(buildCenteredTitle(book))
   parts.push('')
 
+  // Link back to Bible TOC
+  parts.push(`[[${version}/Bible|← ${version} Bible]]`)
+  parts.push('')
+
   // TOC heading
   parts.push('## Table of Contents')
   parts.push('')
