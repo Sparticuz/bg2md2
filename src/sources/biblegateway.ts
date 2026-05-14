@@ -135,14 +135,32 @@ export function parseChapter(
   const verseOpts = { includeFootnotes, includeCrossRefs }
 
   // Collect section headings (h3/h4 before verse paragraphs)
-  // We'll determine which verse they precede by looking at the next verse span
+  // We'll determine which verse they precede by looking at the next verse span.
+  // Two patterns:
+  //   (a) Normal: <h4>Heading text</h4><p><span id="..." class="text ...">
+  //   (b) Speaker labels (Song of Solomon): <h4 class="speaker"><span id="..." class="text ...">Speaker</span></h4>
+  //       followed by <div class="poetry"><p>... — the verse span is inside the <h4> itself.
   passageText.find('h3, h4').each((_, el) => {
     const $el = $(el)
     const headingText = $el.text().trim()
     if (!headingText) return
-    // Find the first verse span in the next sibling paragraph
-    const $nextP = $el.nextAll('p').first()
-    const $firstSpan = $nextP.find('span[class]').filter((_, s) => {
+
+    // Case (b): verse span with id is inside the heading itself
+    const $innerSpan = $el.find('span[id]').filter((_, s) => {
+      return /\btext\s+\S+-\d+-\d+\b/.test($(s).attr('class') ?? '')
+    }).first()
+    if ($innerSpan.length > 0) {
+      const cls = $innerSpan.attr('class') ?? ''
+      const m = cls.match(/\btext\s+\S+-\d+-(\d+)\b/)
+      if (m) {
+        headings.push({ beforeVerse: parseInt(m[1], 10), text: headingText })
+      }
+      return
+    }
+
+    // Case (a): find the first verse span in the next sibling paragraph or div>p
+    const $nextSibling = $el.nextAll('p, div').first()
+    const $firstSpan = $nextSibling.find('span[class]').filter((_, s) => {
       return /\btext\s+\S+-\d+-\d+\b/.test($(s).attr('class') ?? '')
     }).first()
     const cls = $firstSpan.attr('class') ?? ''
