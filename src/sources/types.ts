@@ -1,12 +1,14 @@
 export interface Verse {
   number: number
-  /** Cleaned text. Inline verse numbers appear as <sup>N</sup> within paragraphs. */
+  /** Text with inline footnote markers already embedded as [^id] */
   text: string
   wordsOfJesus?: boolean
+  /** Which paragraph block this verse belongs to (0-indexed, for grouping in renderer) */
+  paragraphIndex: number
 }
 
 export interface Footnote {
-  /** Reference id without caret, e.g. "ref_1" */
+  /** Original BibleGateway footnote id, e.g. "fen-WEB-1a" */
   id: string
   text: string
 }

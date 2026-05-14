@@ -1,6 +1,6 @@
-import type { Chapter, SectionHeading } from './sources/types'
-import type { Config } from './config'
-import type { BookMeta } from './canon'
+import type { Chapter, SectionHeading } from './sources/types.js'
+import type { Config } from './config.js'
+import type { BookMeta } from './canon.js'
 
 function buildNavWikilink(version: string, book: string, chapter: number): string {
   return `[[${version}/${book}/${book} ${chapter}]]`
@@ -41,18 +41,38 @@ function buildBody(chapter: Chapter, config: Config): string {
     (chapter.headings ?? []).map(h => [h.beforeVerse, h])
   )
 
+  // Group verses by paragraphIndex, preserving order
+  const paragraphs: (typeof chapter.verses)[] = []
   for (const verse of chapter.verses) {
-    if (config.includeHeaders && headingMap.has(verse.number)) {
-      lines.push(`#### ${headingMap.get(verse.number)!.text}`)
+    const idx = verse.paragraphIndex ?? 0
+    if (!paragraphs[idx]) paragraphs[idx] = []
+    paragraphs[idx].push(verse)
+  }
+
+  for (const group of paragraphs) {
+    if (!group) continue
+
+    // Insert section headings before the first verse of this paragraph group
+    if (config.includeHeaders && headingMap.has(group[0].number)) {
+      lines.push(`#### ${headingMap.get(group[0].number)!.text}`)
       lines.push('')
     }
 
-    let text = verse.text
-    if (config.boldWordsOfJesus && verse.wordsOfJesus) {
-      text = `**${text}**`
+    // Render all verses in the paragraph as a single inline block
+    const parts: string[] = []
+    for (const verse of group) {
+      let text = verse.text
+      if (config.boldWordsOfJesus && verse.wordsOfJesus) {
+        text = `**${text}**`
+      }
+      parts.push(`<sup>${verse.number}</sup> ${text}`)
     }
-    lines.push(`<sup>${verse.number}</sup> ${text}`)
+    lines.push(parts.join(' '))
+    lines.push('')
   }
+
+  // Remove trailing blank line before we return
+  while (lines.at(-1) === '') lines.pop()
 
   return lines.join('\n')
 }

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { render } from '../src/renderer'
-import type { Chapter } from '../src/sources/types'
-import type { Config } from '../src/config'
-import { getBook } from '../src/canon'
+import { render } from '../src/renderer.js'
+import type { Chapter } from '../src/sources/types.js'
+import type { Config } from '../src/config.js'
+import { getBook } from '../src/canon.js'
 
 const BASE_CONFIG: Config = {
   version: 'CSB',
@@ -20,11 +20,12 @@ const GENESIS_1: Chapter = {
   chapter: 1,
   version: 'CSB',
   verses: [
-    { number: 1, text: 'In the beginning God created the heavens and the earth.' },
-    { number: 2, text: 'Now the earth was formless and empty.' },
+    { number: 1, text: 'In the beginning God created the heavens and the earth.', paragraphIndex: 0 },
+    { number: 2, text: 'Now the earth was formless and empty.', paragraphIndex: 0 },
+    { number: 3, text: 'God said, "Let there be light."', paragraphIndex: 1 },
   ],
   footnotes: [
-    { id: 'ref_1', text: 'The Hebrew word for God is Elohim.' },
+    { id: 'fen-CSB-1a', text: 'The Hebrew word for God is Elohim.' },
   ],
   headings: [],
 }
@@ -72,19 +73,29 @@ describe('render', () => {
     expect(md).toContain('**1**')
   })
 
-  it('outputs verse text with sup markers', () => {
+  it('groups verses within same paragraph on one line', () => {
     const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
-    expect(md).toContain('<sup>1</sup> In the beginning')
-    expect(md).toContain('<sup>2</sup> Now the earth')
+    // Verses 1 and 2 share paragraphIndex 0 — should be on the same line
+    expect(md).toContain('<sup>1</sup> In the beginning God created the heavens and the earth. <sup>2</sup> Now the earth was formless and empty.')
+  })
+
+  it('separates different paragraph groups with blank lines', () => {
+    const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
+    // Verse 3 is paragraphIndex 1 — should be on its own line, separated by blank line
+    expect(md).toContain('<sup>3</sup> God said')
+    const v2idx = md.indexOf('Now the earth was formless')
+    const v3idx = md.indexOf('<sup>3</sup>')
+    // There should be a blank line between them
+    expect(md.slice(v2idx, v3idx)).toContain('\n\n')
   })
 
   it('outputs footnotes after horizontal rule', () => {
     const md = render(GENESIS_1, BASE_CONFIG, getBook('Genesis')!)
     const hrIndex = md.indexOf('\n---\n')
-    const footnoteIndex = md.indexOf('[^ref_1]')
+    const footnoteIndex = md.indexOf('[^fen-CSB-1a]')
     expect(hrIndex).toBeGreaterThan(0)
     expect(footnoteIndex).toBeGreaterThan(hrIndex)
-    expect(md).toContain('[^ref_1]: The Hebrew word for God is Elohim.')
+    expect(md).toContain('[^fen-CSB-1a]: The Hebrew word for God is Elohim.')
   })
 
   it('outputs wikilink navigation after horizontal rule', () => {
@@ -115,7 +126,7 @@ describe('render', () => {
     const config = { ...BASE_CONFIG, boldWordsOfJesus: true }
     const chapter: Chapter = {
       ...GENESIS_1,
-      verses: [{ number: 1, text: 'He said this.', wordsOfJesus: true }],
+      verses: [{ number: 1, text: 'He said this.', wordsOfJesus: true, paragraphIndex: 0 }],
     }
     const md = render(chapter, config, getBook('Genesis')!)
     expect(md).toContain('**He said this.**')
