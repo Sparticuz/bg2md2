@@ -1,14 +1,8 @@
-# bg2md
+# bg2md2
 
-Fetches Bible text from BibleGateway and converts it to Obsidian-compatible markdown.
+This is a vibe coded script that fetches Bible text from BibleGateway and converts it to Obsidian-compatible markdown.
 
 Output follows the [camelChief format](https://github.com/camelChief/markdown-webp) and is compatible with the [local-bible-ref](https://github.com/camelChief/local-bible-ref) Obsidian plugin.
-
-## Installation
-
-```bash
-npm install -g bg2md
-```
 
 ## Usage
 
@@ -38,6 +32,8 @@ Create a `bg2md.config.json` in your working directory:
   "wikilinks": true,
   "boldWordsOfJesus": false,
   "includeHeaders": false,
+  "includeFootnotes": true,
+  "includeCrossrefs": true,
   "requestDelayMs": 500
 }
 ```
@@ -59,4 +55,4 @@ Each file includes YAML frontmatter compatible with Dataview and navigation wiki
 
 ## Copyright Notice
 
-You must comply with BibleGateway's [usage terms](https://support.biblegateway.com/hc/en-us/articles/360001398808) and the copyright restrictions of the translation you fetch. The WEB (World English Bible) is public domain. Many other translations have strict limits on reproduction.
+You must comply with BibleGateway's usage terms and the copyright restrictions of the translation you fetch. The WEB (World English Bible) is public domain. Many other translations have strict limits on reproduction.
